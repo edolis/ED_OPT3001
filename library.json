@@ -1,0 +1,12 @@
+{
+ "name": "ED_OPT3001",
+  "version": "1.0.0",
+  "description": "library for TI OPT3001 light sensor",
+  "keywords": [ "ESP32"],
+  "frameworks": ["espidf"],
+  "platforms": ["espressif32"],
+  "build": {
+    "srcFilter": "+<*>"
+  }
+}
+
