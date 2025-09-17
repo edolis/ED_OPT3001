@@ -151,10 +151,23 @@ extern "C" void app_main(void) {
     static OPT3001 sensor(opt3001_handle, OPT3001_INT_PIN);
 
     lightSensor = &sensor;
+    // config with autolow and continuous polling
+    OPT3001::ConfigReg cfg{};
+    cfg.mode_of_conversion = OPT3001::CONTINUOUS_B; // Continuous mode
+    cfg.conversion_time = OPT3001::TIME_800MS;      // Long integration
+    cfg.range_number_field = OPT3001::RN_AUTO;      // Optional: auto-ranging
+    cfg.polarity_field = OPT3001::INT_ACTIVE_LOW;   // Match your INT logic
+    cfg.latch_field = OPT3001::LATCH_WINDOW;        // Required for INT behavior
+
+    ESP_ERROR_CHECK(lightSensor->configure(cfg));
+    // enables EOCC triggering
+    lightSensor->enableEOC();
+
     flags_h = xEventGroupCreate();
     xTaskCreate(monit_evt_th, "MONIT_THREAD", MONIT_EVENT_STACK_SZ, nullptr,
                 MONIT_EVENT_PRIORITY, &monit_th);
-    ESP_ERROR_CHECK(lightSensor->primeAndEnableInterrupt(flags_h, BIT_INT_TRIGGER));
+    ESP_ERROR_CHECK(
+        lightSensor->primeAndEnableInterrupt(flags_h, BIT_INT_TRIGGER));
   }
   ESP_LOGI(TAG, "I2C initialized");
 
@@ -209,7 +222,6 @@ extern "C" void app_main(void) {
   }
 }
 
-
 static void monit_evt_th(void *pvParameters) {
   TickType_t last = xTaskGetTickCount();
   for (;;) {
@@ -222,12 +234,12 @@ static void monit_evt_th(void *pvParameters) {
                                            pdFALSE, pdMS_TO_TICKS(100));
     if ((bits & BIT_INT_TRIGGER) && lightSensor) {
       OPT3001::ConfigReg cfg{};
-        for (int i = 0; i < 5; ++i) { //note. required not just at startup.
-          lightSensor->getConfig(cfg);
-          if (cfg.conversion_ready)
-            break;
-          vTaskDelay(pdMS_TO_TICKS(5));
-        }
+      for (int i = 0; i < 5; ++i) { // note. required not just at startup.
+        lightSensor->getConfig(cfg);
+        if (cfg.conversion_ready)
+          break;
+        vTaskDelay(pdMS_TO_TICKS(5));
+      }
       float lux_value = lightSensor->readLux();
       ESP_LOGI("MONIT", "LUX IS: %.2f", lux_value);
     }

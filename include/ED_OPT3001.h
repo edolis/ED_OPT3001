@@ -58,6 +58,8 @@ static constexpr uint8_t DEVICE_ID_REG = 0x7F;
 // Device IDs
 static constexpr uint16_t MANUFACTURER_ID = 0x5449;
 static constexpr uint16_t DEVICE_ID = 0x3001;
+//ranging mode
+static constexpr uint16_t RN_AUTO = 0x0C;
 
 // Conversion modes
 enum ConversionMode : uint8_t
@@ -115,7 +117,7 @@ union ConfigReg
         unsigned overflow_flag : 1;
         unsigned mode_of_conversion : 2;
         unsigned conversion_time : 1;
-        unsigned range_number_feild : 4;
+        unsigned range_number_field : 4;
     };
     };
 
